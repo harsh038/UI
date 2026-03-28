@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Magical Show Control Room</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">Local Browser Control Panel</p>
+        <h1>Magical Show Toolkit</h1>
+        <p class="hero-text">
+          A polished web interface for your three Python tools: file renaming,
+          YouTube audio language download, and playlist saving.
+        </p>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+        <span class="theme-toggle__track">
+          <span class="theme-toggle__thumb"></span>
+        </span>
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </header>
+
+    <main class="dashboard">
+      <section class="panel panel--wide">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">01</p>
+            <h2>Rename Files</h2>
+          </div>
+          <p class="panel-note">Batch rename files inside any folder on your system.</p>
+        </div>
+
+        <form id="renameForm" class="form-grid">
+          <label class="field field--full">
+            <span>Folder path</span>
+            <input type="text" name="folder_path" placeholder="D:\Projects\My Folder" required>
+          </label>
+
+          <label class="field">
+            <span>Rename mode</span>
+            <select name="mode" id="renameMode" required>
+              <option value="remove_chars">Remove characters from start</option>
+              <option value="add_prefix">Add numbering as prefix</option>
+              <option value="numbering">Rename using numbers only</option>
+              <option value="insert_string">Insert text into numbered name</option>
+              <option value="replace_name">Replace file name with custom text</option>
+            </select>
+          </label>
+
+          <label class="field conditional" data-mode="remove_chars">
+            <span>Characters to remove</span>
+            <input type="number" min="0" name="num_chars" placeholder="3">
+          </label>
+
+          <label class="field conditional" data-mode="insert_string">
+            <span>Text to insert</span>
+            <input type="text" name="insert_string" placeholder="_edited_">
+          </label>
+
+          <label class="field conditional" data-mode="insert_string">
+            <span>Insert position</span>
+            <input type="number" min="0" name="position" placeholder="0">
+          </label>
+
+          <label class="field conditional" data-mode="replace_name">
+            <span>Replacement name</span>
+            <input type="text" name="new_name" placeholder="Lecture">
+          </label>
+
+          <div class="actions field--full">
+            <button class="button button--primary" type="submit">Run Rename</button>
+            <p class="hint">Files are processed in modification-time order, matching your original script.</p>
+          </div>
+        </form>
+
+        <div class="result-card" id="renameResult">
+          <p class="result-placeholder">Rename results will appear here.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">02</p>
+            <h2>YouTube Audio</h2>
+          </div>
+          <p class="panel-note">Fetch language tracks, then download the one you want.</p>
+        </div>
+
+        <form id="audioLookupForm" class="form-grid">
+          <label class="field field--full">
+            <span>YouTube URL</span>
+            <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=..." required>
+          </label>
+
+          <div class="actions field--full">
+            <button class="button button--primary" type="submit">Find Languages</button>
+          </div>
+        </form>
+
+        <div class="stack" id="audioPanel">
+          <p class="result-placeholder">Available languages will appear here.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">03</p>
+            <h2>Playlist Downloader</h2>
+          </div>
+          <p class="panel-note">Save a playlist or a single video up to 720p.</p>
+        </div>
+
+        <form id="playlistForm" class="form-grid">
+          <label class="field field--full">
+            <span>Video or playlist URL</span>
+            <input type="url" name="url" placeholder="https://www.youtube.com/playlist?list=..." required>
+          </label>
+
+          <label class="field field--full">
+            <span>Save folder path</span>
+            <input type="text" name="save_folder" placeholder="D:\Downloads\Playlist" required>
+          </label>
+
+          <div class="actions field--full">
+            <button class="button button--primary" type="submit">Start Download</button>
+          </div>
+        </form>
+
+        <div class="task-card" id="playlistTask">
+          <p class="result-placeholder">Download progress will appear here.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="audioDownloadTemplate">
+    <div class="audio-card">
+      <div class="audio-card__header">
+        <div>
+          <p class="mini-label">Detected video</p>
+          <h3 id="audioTitle"></h3>
+        </div>
+      </div>
+      <form id="audioDownloadForm" class="form-grid">
+        <label class="field field--full">
+          <span>Language</span>
+          <select name="format_id" id="audioLanguageSelect" required></select>
+        </label>
+        <div class="actions field--full">
+          <button class="button button--primary" type="submit">Download Selected Audio</button>
+        </div>
+      </form>
+      <div class="task-card" id="audioTask">
+        <p class="result-placeholder">Download progress will appear here.</p>
+      </div>
+    </div>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>
