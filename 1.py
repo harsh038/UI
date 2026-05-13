@@ -1,5 +1,6 @@
 import json
 import os
+import socket
 import subprocess
 import sys
 import threading
@@ -31,6 +32,8 @@ BASE_DIR = Path(__file__).resolve().parent
 STATIC_DIR = BASE_DIR / "web"
 HOST = "127.0.0.1"
 PORT = 8000
+LAST_URL_FILE = BASE_DIR / "last_web_app_url.txt"
+DEFAULT_COMPLETED_DIR = BASE_DIR / "completed"
 
 LANGUAGE_MAP = {
     "hi": "Hindi",
@@ -69,6 +72,24 @@ def build_clean_env():
     ]:
         env.pop(key, None)
     return env
+
+
+def find_available_port(host, preferred_port, max_attempts=25):
+    for port in range(preferred_port, preferred_port + max_attempts):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+            if sock.connect_ex((host, port)) != 0:
+                return port
+    raise RuntimeError("Could not find a free port for the web app.")
+
+
+def resolve_save_folder(folder_value, default_folder):
+    if not folder_value:
+        return default_folder
+    folder = Path(folder_value).expanduser()
+    if not folder.is_absolute():
+        folder = BASE_DIR / folder
+    return folder
 
 
 def get_language_name(code):
@@ -274,13 +295,16 @@ def run_background_task(title, runner):
     return task["id"]
 
 
-def download_audio_task(url, format_id):
+def download_audio_task(url, format_id, save_folder=None):
     if not url:
         raise ValueError("Enter a YouTube URL.")
     if not format_id:
         raise ValueError("Select a language before downloading.")
 
     def runner(log):
+        destination = resolve_save_folder(save_folder, DEFAULT_COMPLETED_DIR)
+        destination.mkdir(parents=True, exist_ok=True)
+        log(f"Saving mp3 files to {destination}")
         log("Starting audio download...")
         cmd = [
             sys.executable,
@@ -295,6 +319,8 @@ def download_audio_task(url, format_id):
             "-f",
             format_id,
             "-x",
+            "-o",
+            str(destination / "%(title)s.%(ext)s"),
             "--audio-format",
             "mp3",
             "--audio-quality",
@@ -322,7 +348,10 @@ def download_audio_task(url, format_id):
             raise RuntimeError(f"Audio download failed with exit code {return_code}.")
 
         log("Audio download finished.")
-        return {"message": "Audio download completed successfully."}
+        return {
+            "message": "Audio download completed successfully.",
+            "save_folder": str(destination),
+        }
 
     return run_background_task("Audio Download", runner)
 
@@ -397,16 +426,28 @@ def download_playlist_task(url, save_folder):
 class AppHandler(BaseHTTPRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
-        if parsed.path == "/":
-            return self.serve_file("index.html", "text/html; charset=utf-8")
-        if parsed.path == "/styles.css":
+        normalized_path = parsed.path.rstrip("/") or "/"
+        page_routes = {
+            "/": "index.html",
+            "/index": "index.html",
+            "/index.html": "index.html",
+            "/rename": "rename.html",
+            "/rename.html": "rename.html",
+            "/audio": "audio.html",
+            "/audio.html": "audio.html",
+            "/playlist": "playlist.html",
+            "/playlist.html": "playlist.html",
+        }
+        if normalized_path in page_routes:
+            return self.serve_file(page_routes[normalized_path], "text/html; charset=utf-8")
+        if normalized_path == "/styles.css":
             return self.serve_file("styles.css", "text/css; charset=utf-8")
-        if parsed.path == "/app.js":
+        if normalized_path == "/app.js":
             return self.serve_file("app.js", "application/javascript; charset=utf-8")
-        if parsed.path == "/api/health":
+        if normalized_path == "/api/health":
             return self.send_json({"ok": True, "yt_dlp_available": yt_dlp is not None})
-        if parsed.path.startswith("/api/tasks/"):
-            task_id = parsed.path.rsplit("/", 1)[-1]
+        if normalized_path.startswith("/api/tasks/"):
+            task_id = normalized_path.rsplit("/", 1)[-1]
             task = TASKS.get(task_id)
             if not task:
                 return self.send_json({"error": "Task not found."}, status=HTTPStatus.NOT_FOUND)
@@ -447,6 +488,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 task_id = download_audio_task(
                     body.get("url", "").strip(),
                     body.get("format_id", "").strip(),
+                    body.get("save_folder", "").strip() or None,
                 )
                 return self.send_json({"task_id": task_id}, status=HTTPStatus.ACCEPTED)
 
@@ -509,9 +551,15 @@ def main():
     if not STATIC_DIR.exists():
         raise FileNotFoundError(f"Missing UI directory: {STATIC_DIR}")
 
-    server = ThreadingHTTPServer((HOST, PORT), AppHandler)
-    url = f"http://{HOST}:{PORT}"
+    port = find_available_port(HOST, PORT)
+    if port != PORT:
+        print(f"Port {PORT} is already in use. Starting on port {port} instead.")
+
+    server = ThreadingHTTPServer((HOST, port), AppHandler)
+    url = f"http://{HOST}:{port}"
+    LAST_URL_FILE.write_text(url, encoding="utf-8")
     print(f"Starting local web app at {url}")
+    print(f"Current app URL saved to {LAST_URL_FILE}")
 
     threading.Timer(1.0, lambda: webbrowser.open(url)).start()
 

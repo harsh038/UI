@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Playlist Downloader - Magical Show Toolkit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="playlist">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/">Magical Show Toolkit</a>
+      <nav class="nav">
+        <a class="nav__link" href="/rename">Rename Files</a>
+        <a class="nav__link" href="/audio">YouTube Audio</a>
+        <a class="nav__link nav__link--active" href="/playlist">Playlist Downloader</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+        <span class="theme-toggle__track"><span class="theme-toggle__thumb"></span></span>
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </header>
+
+    <section class="hero hero--compact">
+      <div class="hero-copy">
+        <p class="eyebrow">Playlist Workspace</p>
+        <h1>Download videos and playlists from a dedicated page.</h1>
+        <p class="hero-text">This page keeps progress visible and focused while the download runs in the background.</p>
+      </div>
+    </section>
+
+    <main class="single-panel-wrap">
+      <section class="panel panel--single">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">03</p>
+            <h2>Playlist Downloader</h2>
+          </div>
+          <p class="panel-note">Save a playlist or a single video up to 720p.</p>
+        </div>
+
+        <form id="playlistForm" class="form-grid">
+          <label class="field field--full">
+            <span>Video or playlist URL</span>
+            <input type="url" name="url" placeholder="https://www.youtube.com/playlist?list=..." required>
+          </label>
+
+          <label class="field field--full">
+            <span>Save folder path</span>
+            <input type="text" name="save_folder" placeholder="D:\Downloads\Playlist" required>
+          </label>
+
+          <div class="actions field--full">
+            <button class="button button--primary" type="submit">Start Download</button>
+          </div>
+        </form>
+
+        <div class="task-card" id="playlistTask">
+          <p class="result-placeholder">Download progress will appear here.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

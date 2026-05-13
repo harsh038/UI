@@ -159,16 +159,70 @@ function renderAudioLookup(data) {
   const fragment = template.content.cloneNode(true);
   fragment.getElementById("audioTitle").textContent = data.title;
 
-  const select = fragment.getElementById("audioLanguageSelect");
-  data.languages.forEach((language) => {
-    const option = document.createElement("option");
-    option.value = language.format_id;
-    option.textContent = `${language.name} (${language.code}) - ${language.abr} kbps`;
-    select.appendChild(option);
+  const form = fragment.getElementById("audioDownloadForm");
+  const hiddenInput = fragment.getElementById("audioFormatId");
+  const picker = fragment.getElementById("audioLanguagePicker");
+  const trigger = fragment.getElementById("audioLanguageTrigger");
+  const value = fragment.getElementById("audioLanguageValue");
+  const menu = fragment.getElementById("audioLanguageMenu");
+  const customFolderField = fragment.getElementById("audioCustomFolderField");
+  const taskCard = fragment.getElementById("audioTask");
+
+  function setSelected(language) {
+    hiddenInput.value = language.format_id;
+    value.textContent = `${language.name} (${language.code}) - ${language.abr} kbps`;
+    menu.querySelectorAll(".custom-select__option").forEach((option) => {
+      option.classList.toggle("is-selected", option.dataset.formatId === language.format_id);
+    });
+  }
+
+  function closeMenu() {
+    picker.classList.remove("open");
+    trigger.setAttribute("aria-expanded", "false");
+  }
+
+  data.languages.forEach((language, index) => {
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "custom-select__option";
+    option.dataset.formatId = language.format_id;
+    option.setAttribute("role", "option");
+    option.innerHTML = `
+      <strong>${escapeHtml(language.name)} (${escapeHtml(language.code)})</strong>
+      <span>${escapeHtml(String(language.abr))} kbps</span>
+    `;
+    option.addEventListener("click", () => {
+      setSelected(language);
+      closeMenu();
+    });
+    menu.appendChild(option);
+
+    if (index === 0) {
+      setSelected(language);
+    }
   });
 
-  const form = fragment.getElementById("audioDownloadForm");
-  const taskCard = fragment.getElementById("audioTask");
+  trigger.addEventListener("click", () => {
+    const shouldOpen = !picker.classList.contains("open");
+    picker.classList.toggle("open", shouldOpen);
+    trigger.setAttribute("aria-expanded", shouldOpen ? "true" : "false");
+  });
+
+  form.querySelectorAll('input[name="save_mode"]').forEach((radio) => {
+    radio.addEventListener("change", () => {
+      const showCustom = form.querySelector('input[name="save_mode"]:checked').value === "custom";
+      customFolderField.style.display = showCustom ? "flex" : "none";
+      const customInput = customFolderField.querySelector('input[name="custom_save_folder"]');
+      customInput.required = showCustom;
+    });
+  });
+
+  document.addEventListener("click", (event) => {
+    if (!picker.contains(event.target)) {
+      closeMenu();
+    }
+  });
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const button = form.querySelector("button");
@@ -176,9 +230,12 @@ function renderAudioLookup(data) {
     button.textContent = "Starting...";
 
     try {
+      const formData = new FormData(form);
+      const saveMode = formData.get("save_mode");
       const payload = {
         url: state.audioUrl,
-        format_id: new FormData(form).get("format_id"),
+        format_id: formData.get("format_id"),
+        save_folder: saveMode === "custom" ? formData.get("custom_save_folder") : "completed",
       };
       const result = await apiPost("/api/audio/download", payload);
       taskCard.innerHTML = `<p class="result-placeholder">Connecting to download task...</p>`;
@@ -196,69 +253,82 @@ function renderAudioLookup(data) {
   audioPanel.appendChild(fragment);
 }
 
-renameForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = renameForm.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Renaming...";
+if (renameForm) {
+  renameForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = renameForm.querySelector("button");
+    button.disabled = true;
+    button.textContent = "Renaming...";
 
-  try {
-    const payload = Object.fromEntries(new FormData(renameForm).entries());
-    const result = await apiPost("/api/rename", payload);
-    renderRenameResult(result);
-    showToast("Rename operation completed.");
-  } catch (error) {
-    renameResult.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
-    showToast(error.message, "error");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Run Rename";
-  }
-});
+    try {
+      const payload = Object.fromEntries(new FormData(renameForm).entries());
+      const result = await apiPost("/api/rename", payload);
+      renderRenameResult(result);
+      showToast("Rename operation completed.");
+    } catch (error) {
+      renameResult.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Run Rename";
+    }
+  });
+}
 
-audioLookupForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = audioLookupForm.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Checking...";
+if (audioLookupForm) {
+  audioLookupForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = audioLookupForm.querySelector("button");
+    button.disabled = true;
+    button.textContent = "Checking...";
 
-  try {
-    const url = new FormData(audioLookupForm).get("url");
-    state.audioUrl = url;
-    const data = await apiPost("/api/audio/languages", { url });
-    renderAudioLookup(data);
-    showToast("Languages loaded.");
-  } catch (error) {
-    audioPanel.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
-    showToast(error.message, "error");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Find Languages";
-  }
-});
+    try {
+      const url = new FormData(audioLookupForm).get("url");
+      state.audioUrl = url;
+      const data = await apiPost("/api/audio/languages", { url });
+      renderAudioLookup(data);
+      showToast("Languages loaded.");
+    } catch (error) {
+      audioPanel.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Find Languages";
+    }
+  });
+}
 
-playlistForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  const button = playlistForm.querySelector("button");
-  button.disabled = true;
-  button.textContent = "Starting...";
+if (playlistForm) {
+  playlistForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const button = playlistForm.querySelector("button");
+    button.disabled = true;
+    button.textContent = "Starting...";
 
-  try {
-    const payload = Object.fromEntries(new FormData(playlistForm).entries());
-    const result = await apiPost("/api/playlist/download", payload);
-    playlistTask.innerHTML = `<p class="result-placeholder">Connecting to download task...</p>`;
-    await pollTask(result.task_id, playlistTask);
-  } catch (error) {
-    playlistTask.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
-    showToast(error.message, "error");
-  } finally {
-    button.disabled = false;
-    button.textContent = "Start Download";
-  }
-});
+    try {
+      const payload = Object.fromEntries(new FormData(playlistForm).entries());
+      const result = await apiPost("/api/playlist/download", payload);
+      playlistTask.innerHTML = `<p class="result-placeholder">Connecting to download task...</p>`;
+      await pollTask(result.task_id, playlistTask);
+    } catch (error) {
+      playlistTask.innerHTML = `<p class="result-placeholder">${escapeHtml(error.message)}</p>`;
+      showToast(error.message, "error");
+    } finally {
+      button.disabled = false;
+      button.textContent = "Start Download";
+    }
+  });
+}
 
-themeToggle.addEventListener("click", toggleTheme);
-renameMode.addEventListener("change", updateRenameFields);
+if (themeToggle) {
+  themeToggle.addEventListener("click", toggleTheme);
+}
+
+if (renameMode) {
+  renameMode.addEventListener("change", updateRenameFields);
+}
 
 initTheme();
-updateRenameFields();
+if (renameMode) {
+  updateRenameFields();
+}

@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Audio - Magical Show Toolkit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body data-page="audio">
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/">Magical Show Toolkit</a>
+      <nav class="nav">
+        <a class="nav__link" href="/rename">Rename Files</a>
+        <a class="nav__link nav__link--active" href="/audio">YouTube Audio</a>
+        <a class="nav__link" href="/playlist">Playlist Downloader</a>
+      </nav>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="Toggle theme">
+        <span class="theme-toggle__track"><span class="theme-toggle__thumb"></span></span>
+        <span id="themeLabel">Dark mode</span>
+      </button>
+    </header>
+
+    <section class="hero hero--compact">
+      <div class="hero-copy">
+        <p class="eyebrow">Audio Workspace</p>
+        <h1>Find and download language tracks from YouTube.</h1>
+        <p class="hero-text">This page keeps the original language-fetching behavior while giving it a cleaner flow.</p>
+      </div>
+    </section>
+
+    <main class="single-panel-wrap">
+      <section class="panel panel--single">
+        <div class="panel-heading">
+          <div>
+            <p class="panel-kicker">02</p>
+            <h2>YouTube Audio</h2>
+          </div>
+          <p class="panel-note">Fetch language tracks, then download the one you want.</p>
+        </div>
+
+        <form id="audioLookupForm" class="form-grid">
+          <label class="field field--full">
+            <span>YouTube URL</span>
+            <input type="url" name="url" placeholder="https://www.youtube.com/watch?v=..." required>
+          </label>
+
+          <div class="actions field--full">
+            <button class="button button--primary" type="submit">Find Languages</button>
+          </div>
+        </form>
+
+        <div class="stack" id="audioPanel">
+          <p class="result-placeholder">Available languages will appear here.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <template id="audioDownloadTemplate">
+    <div class="audio-card">
+      <div class="audio-card__header">
+        <div>
+          <p class="mini-label">Detected video</p>
+          <h3 id="audioTitle"></h3>
+        </div>
+      </div>
+      <form id="audioDownloadForm" class="form-grid">
+        <label class="field field--full">
+          <span>Save folder</span>
+          <div class="choice-group" id="saveFolderModeGroup">
+            <label class="choice-pill">
+              <input type="radio" name="save_mode" value="completed" checked>
+              <span>Use Completed Folder</span>
+            </label>
+            <label class="choice-pill">
+              <input type="radio" name="save_mode" value="custom">
+              <span>Use Custom Path</span>
+            </label>
+          </div>
+        </label>
+        <label class="field field--full" id="audioCustomFolderField" style="display: none;">
+          <span>Custom path</span>
+          <input type="text" name="custom_save_folder" placeholder="D:\Courses\Python - The Magical Show\UI\Completed">
+        </label>
+        <label class="field field--full">
+          <span>Language</span>
+          <input type="hidden" name="format_id" id="audioFormatId" required>
+          <div class="custom-select" id="audioLanguagePicker">
+            <button class="custom-select__trigger" id="audioLanguageTrigger" type="button" aria-haspopup="listbox" aria-expanded="false">
+              <span id="audioLanguageValue">Select a language</span>
+              <span class="custom-select__chevron"></span>
+            </button>
+            <div class="custom-select__menu" id="audioLanguageMenu" role="listbox" tabindex="-1"></div>
+          </div>
+        </label>
+        <div class="actions field--full">
+          <button class="button button--primary" type="submit">Download Selected Audio</button>
+        </div>
+      </form>
+      <div class="task-card" id="audioTask">
+        <p class="result-placeholder">Download progress will appear here.</p>
+      </div>
+    </div>
+  </template>
+
+  <script src="/app.js"></script>
+</body>
+</html>
